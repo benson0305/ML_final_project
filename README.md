@@ -90,7 +90,7 @@ with MouthFeatureExtractor("models/face_landmarker.task") as extractor:
 - `issues.csv`：讀取失敗、無臉、metadata 不符、未被參照的影像等問題及來源。遇到無法處理的影格會記錄並略過，原圖不會被刪除。
 - `summary.json`：每個人、每種嘴型的影格和 session 數、各類別的特徵統計、問題數、跨 session 位元組完全相同影像的 SHA-256 檢查，以及模型雜湊與 MediaPipe 版本。
 
-檢查到問題時，程式仍會輸出報告並以代碼 2 結束；查看 `issues.csv` 後決定是否重新收集。它不會自動判斷標籤是否正確，也不能保證品質、近似影像或所有資料洩漏問題都已排除。這些檔案含有個人相關資訊，應與原始影像一樣透過小組同意的私人方式分享，不要上傳 GitHub。
+檢查到問題時，程式仍會輸出報告並以代碼 2 結束；查看 `issues.csv` 後決定是否重新收集。它不會自動判斷標籤是否正確，也不能保證品質、近似影像或所有資料洩漏問題都已排除。使用者已同意將本次 [features.csv](datasets/features.csv) 放入 Repository 供組員使用；原始影像及其他報告仍留在本機，不應上傳。
 
 交給組員 B 時，請使用 `FEATURE_NAMES` 指定的五個特徵欄位作為輸入，`label` 作為目標；`subject_id`、`session_id`、`timestamp`、`frame_index` 與 `image_path` 僅用於分組與追溯。不要把同一個 session 的影格分到訓練與測試集；若要評估未見過的玩家，應按 `subject_id` 分組。切分方式、資料比例、交叉驗證與模型評估由組員 B 決定。任何依資料估計的標準化參數都必須只使用訓練集擬合。
 
@@ -98,4 +98,4 @@ with MouthFeatureExtractor("models/face_landmarker.task") as extractor:
 
 請閱讀 [HANDOFF.md](HANDOFF.md) 取得本次資料狀況、特徵順序、分組評估和即時推論介面。該文件不代表資料已分享給組員或已完成模型、通訊與遊戲整合。
 
-私人影像和資料集放在 `data/`，不可提交 Git；使用 `--output` 改位置時需自行確保不被 Git 追蹤。完整進度請見 [PROGRESS.md](PROGRESS.md)。
+原始影像與本機輸出放在 `data/`，不提交 Git；使用 `--output` 改位置時需自行確保不被 Git 追蹤。除經使用者明確同意的 `datasets/features.csv` 外，不要提交其他資料。完整進度請見 [PROGRESS.md](PROGRESS.md)。

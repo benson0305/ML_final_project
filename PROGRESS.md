@@ -33,6 +33,6 @@
 ## Phase 5：文件與交付準備
 
 - 已新增 HANDOFF.md，說明組員 B 的特徵順序與分組評估、即時萃取介面、無臉處理、方向約定、重現方式及資料私下交付。
-- README 補上資料流與交付文件入口。程式與文件使用 feature/data-collection 分支；資料未透過 Git 分享給組員。
-- 6 項自動測試及 pip check 通過；抽取 3 張實際影像重新計算，五項特徵與 CSV 一致。確認原始影像、特徵 CSV、模型與虛擬環境被 Git 忽略。
+- README 補上資料流與交付文件入口。程式與文件使用 feature/data-collection 分支；使用者已同意將本次特徵 CSV 以 `datasets/features.csv` 分享給組員，原始影像及其他資料維持忽略。
+- 6 項自動測試及 pip check 通過；抽取 3 張實際影像重新計算，五項特徵與 CSV 一致。確認原始影像、本機 data 輸出、模型與虛擬環境被 Git 忽略；另將授權的特徵 CSV 複製至 datasets。
 - 組員 B、C、D 的模型訓練、通訊、遊戲與端到端整合仍待各組員進行。

@@ -4,12 +4,12 @@
 
 ## 本次資料
 
-- 本次輸出在收集者的電腦：`data/processed/run_20261121T083355_292349Z/`。此資料夾由 `.gitignore` 排除，其他人 clone Repository 後不會自動取得。
+- 本次特徵 CSV 已經使用者同意放入 Repository 的 [datasets/features.csv](datasets/features.csv)。完整輸出在收集者的電腦：`data/processed/run_20261121T083355_292349Z/`，此資料夾由 `.gitignore` 排除。
 - `features.csv` 有 2,289 筆有效特徵；`issues.csv` 記錄 5 筆無法偵測臉的影格，皆來自 S04／OPEN 同一 session。`summary.json` 有各組數量、特徵統計、模型雜湊和 MediaPipe 版本。
 - 以四人資料收集時確認的方向為準：看鏡像預覽，嘴部相對臉部中心偏畫面左方是 `LEFT`，右方是 `RIGHT`。原始影像及萃取器輸入均未鏡像。
 - 使用者決定暫不檢視這 5 筆，原圖保留且不納入特徵 CSV。資料標籤及品質尚未全面人工審核；也尚未以這份資料訓練或評估分類模型。
 
-將資料與報告以小組同意的私人方式分享。影像、特徵及 metadata 均可能與參與者相關，不要加入 Git；接收者應保護檔案，並依小組約定管理與刪除。原始影像不是訓練特徵 CSV 所必需，但可供有權限的組員追溯或檢查問題影格。
+影像、特徵及 metadata 均可能與參與者相關；本次僅 `datasets/features.csv` 經使用者同意加入 Git。請保護資料，並依小組約定管理與刪除；原始影像和其他報告應透過小組同意的私人方式分享。原始影像不是訓練特徵 CSV 所必需，但可供有權限的組員追溯或檢查問題影格。
 
 ## 給組員 B：模型訓練
 
@@ -55,4 +55,4 @@ Get-FileHash models\face_landmarker.task -Algorithm SHA256
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-若擁有完整授權的原始資料，可執行 `.\.venv\Scripts\python.exe -m mouth_warrior.build_dataset` 產生新的輸出；每次路徑與摘要產生時間不同，檢查 `issues.csv` 才能確認是否有略過影格。模型檔、影像及輸出資料不在 Git 中，需要另行取得；程式使用的相依套件主要版本列於 `requirements.txt`，它不是所有間接套件的完整鎖定檔。
+若擁有完整授權的原始資料，可執行 `.\.venv\Scripts\python.exe -m mouth_warrior.build_dataset` 產生新的輸出；每次路徑與摘要產生時間不同，檢查 `issues.csv` 才能確認是否有略過影格。模型檔、影像及 `data/` 下的完整輸出不在 Git 中，需要另行取得；程式使用的相依套件主要版本列於 `requirements.txt`，它不是所有間接套件的完整鎖定檔。
