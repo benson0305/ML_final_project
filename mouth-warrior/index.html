@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#14161f">
+<title>嘴巴勇士 · 逃出失控的模型</title>
+<link rel="icon" href="assets/ui/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
+</head>
+<body data-view="home">
+<div id="scene" aria-label="3D 遊戲畫面"></div>
+
+<main id="home" class="screen">
+  <div class="home-panel">
+    <div class="tagline"><i></i>MOUTH-CONTROLLED RUNNER</div>
+    <h1><span class="t1">嘴巴</span><span class="t2">勇士</span></h1>
+    <p class="subtitle">逃出失控的模型 · ESCAPE THE OVERFIT</p>
+    <nav class="menu">
+      <button id="start" class="btn primary story-btn"><span class="ico">▶</span><span class="lbl">故事模式<small id="story-next">STORY</small></span><kbd>Enter</kbd></button>
+      <div class="menu-grid">
+        <button id="endless" class="btn tile"><span class="ico">∞</span><span class="lbl">無盡奔跑<small>ENDLESS</small></span></button>
+        <button id="tutorial" class="btn tile"><span class="ico">✦</span><span class="lbl">新手教學<small>TUTORIAL</small></span></button>
+        <button id="choose" class="btn tile"><span class="ico">◈</span><span class="lbl">選擇角色<small>CHARACTERS</small></span></button>
+        <button id="to-gacha" class="btn tile gacha-tile"><span class="ico">✧</span><span class="lbl">抽角色<small>GACHA</small></span></button>
+      </div>
+    </nav>
+  </div>
+  <div class="home-top">
+    <div class="ht-left"><button id="help" class="round" aria-label="操作說明">?</button><button id="settings" class="round" aria-label="設定">⚙</button></div>
+    <div class="ht-right"><span id="best"></span><button id="wallet" class="wallet" aria-label="齒輪紀錄"></button></div>
+  </div>
+  <div class="runner-card"><span class="micro">YOUR RUNNER</span><b id="home-name"></b></div>
+  <div class="hazard-bar" aria-hidden="true"></div>
+</main>
+
+<section id="chapters" class="screen" hidden>
+  <button id="chapters-back" class="round back" aria-label="返回">←</button>
+  <div class="chap-wrap">
+    <div class="chap-route" id="chap-route" role="listbox" aria-label="章節"></div>
+    <article class="chap-card">
+      <small id="chap-num"></small>
+      <h2 id="chap-title"></h2>
+      <div id="chap-place" class="chap-place"></div>
+      <p id="chap-story"></p>
+      <div class="chap-goal"><b>目標</b><span id="chap-goal"></span></div>
+      <div class="chap-goal"><b>難度</b><span id="chap-level" class="chap-level"></span></div>
+      <div class="chap-haz"><b>新的危險</b><ul id="chap-hazards"></ul></div>
+      <div id="chap-stars" class="chap-stars"></div>
+      <button id="chap-start" class="btn primary">開始這一章</button>
+    </article>
+  </div>
+</section>
+
+<section id="selection" class="screen" hidden>
+  <button id="selection-back" class="round back" aria-label="返回">←</button>
+  <div class="select-bar">
+    <button id="prev" class="round big" aria-label="上一位">‹</button>
+    <div class="select-name"><span id="character-index"></span><h2 id="character-name"></h2><small id="character-trait"></small></div>
+    <button id="next" class="round big" aria-label="下一位">›</button>
+  </div>
+  <button id="confirm" class="btn primary confirm">就決定是你了</button>
+  <div class="gacha-bar"><span id="sel-wallet" class="wallet small"></span><button id="sel-gacha" class="btn gacha-btn">抽角色<small><i></i>100</small></button></div>
+</section>
+
+<section id="gacha" class="screen" hidden>
+  <button id="gacha-back" class="round back" aria-label="返回">←</button>
+  <div class="gacha-head"><small>NEURAL GACHA</small><h2>神經網路抽卡機</h2><p>花齒輪抽一顆資料蛋，敲三下打開它：第二下可能變紫（稀有），第三下可能變金（傳說）！</p></div>
+  <span id="gacha-wallet" class="wallet small gacha-wallet"></span>
+  <div id="gacha-col" class="gacha-col"></div>
+  <div id="gacha-odds" class="gacha-odds"></div>
+  <div id="gacha-train" class="gacha-train" hidden>
+    <div class="gt-label" id="gt-label">敲開它！</div>
+    <div class="gt-dots" id="gt-dots"></div>
+    <div class="gt-hint">點畫面、按空白鍵，或張嘴做任何動作 → 敲一下</div>
+  </div>
+  <div id="gacha-slam" class="gacha-slam"></div>
+  <div id="gacha-result" class="gacha-result" hidden><span class="new">NEW!</span><div class="stars" id="gr-stars"></div><h3 id="gr-name"></h3><div class="rar" id="gr-rar"></div></div>
+  <div class="gacha-actions"><button id="gacha-draw" class="btn primary">抽一次<small><i></i>100</small></button><button id="gacha-use" class="btn" hidden>就用這個角色</button></div>
+  <button id="gacha-skip" class="btn gacha-skip" hidden>跳過 ▶</button>
+  <div id="gacha-flash" class="gacha-flash"></div>
+</section>
+
+<section id="game" class="screen" hidden>
+  <button id="pause-btn" class="round" aria-label="暫停">Ⅱ</button>
+  <div class="hud-gears" aria-label="收集的齒輪"><i></i><b id="gears">0</b></div>
+  <div class="hud-top"><div class="dist"><b id="score">0</b><small>m</small></div><div class="progress" aria-hidden="true"><i id="progress-fill"></i><em id="pipe-mark"></em></div></div>
+  <div class="hud-gap" aria-label="和追兵的距離"><span class="gap-icon" aria-hidden="true"></span><div class="gap-meter"><i id="gap-fill"></i></div></div>
+  <div id="lane-hud" aria-label="傳送帶方向"><span></span><span></span><span></span></div>
+  <div id="banner" aria-live="polite"></div>
+  <div id="skip-hint">按任意鍵跳過</div>
+  <div id="hit-flash" aria-hidden="true"></div>
+  <div id="letters" class="hud-letters" aria-label="收集的字母"><span>M</span><span>L</span><span>P</span><span>O</span><span>W</span><span>E</span><span>R</span></div>
+  <div id="power-bar" class="hud-power" hidden><b>NEURAL ARMOR</b><canvas id="lr-plot" width="200" height="34"></canvas></div>
+  <div id="ability" class="ability" aria-live="polite"></div>
+  <div id="prompt" class="prompt" aria-live="polite"></div>
+  <div id="lesson" class="lesson" hidden><small id="lesson-step"></small><h3 id="lesson-title"></h3><p id="lesson-desc"></p><div id="lesson-keys" class="lesson-keys"></div><button id="lesson-go" class="btn primary">知道了，試試看</button><em>或做任一動作（← → ↑）繼續</em></div>
+  <div id="tut-end" class="tut-end" hidden><small>TUTORIAL COMPLETE</small><h2>教學完成</h2><ul id="tut-list"></ul><div class="tut-btns"><button id="tut-play" class="btn primary">開始逃脫</button><button id="tut-again" class="btn">再練一次</button><button id="tut-home" class="btn">回主頁</button></div></div>
+<div id="demo-film" aria-hidden="true"><div class="df-top"><span class="df-rec">▶ 示範影片</span><span class="df-skip">做任何動作可以跳過</span></div><div class="df-bot"></div><div class="df-scan"></div></div>
+  <canvas id="det"></canvas>
+  <div id="flash" aria-hidden="true"></div>
+  <div id="tip" aria-live="polite"></div>
+  <div id="murmur" aria-live="polite"></div>
+  <div id="chapter-title" class="chapter-title" aria-live="polite"></div>
+  <div id="power-cap" aria-live="polite"></div>
+  <div id="sync" hidden>
+    <canvas id="sync-bg"></canvas>
+    <div class="sync-head"><small>PRE-TRAINING</small><h3>神經同步</h3><div class="sync-time"><i id="sync-time"></i></div></div>
+    <div id="sync-seq" class="sync-seq"></div>
+    <div class="sync-foot"><div class="sync-stat"><small>完成</small><b id="sync-step">0 / 8</b></div><div class="sync-stat"><small>可失誤</small><div id="sync-hearts" class="sync-hearts"></div></div></div>
+    <p id="sync-hint" class="sync-hint"></p>
+    <div id="sync-msg" class="sync-msg"></div>
+  </div>
+  <div id="game-overlay" hidden>
+    <h2 id="game-message"></h2><p id="game-result"></p>
+    <div class="row"><button class="btn primary" id="next-chap" hidden>下一關 ▶</button><button class="btn primary" id="restart">再跑一次</button><button class="btn" id="resume">繼續</button><button class="btn" id="to-home">主頁</button></div>
+  </div>
+</section>
+
+<div id="loading"><div class="logo"><span>M</span><span>W</span></div><p id="loading-text">正在準備工廠…</p><div class="loading-track"><i></i></div></div>
+<dialog id="dialog"><button class="dialog-close round" aria-label="關閉">×</button><div id="dialog-content"></div></dialog>
+<div id="toast" role="status"></div>
+<canvas id="static" aria-hidden="true"></canvas>
+<div id="pw" hidden><div class="pw-box"><p id="pw-msg">門把冰冰的。門邊有一個很舊、字都快磨掉的鍵盤。</p><input id="pw-in" maxlength="16" autocomplete="off" spellcheck="false" aria-label="輸入"><div class="pw-row"><button id="pw-ok" class="btn primary">打開</button><button id="pw-no" class="btn">算了</button></div></div></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>
