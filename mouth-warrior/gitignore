@@ -1,0 +1,14 @@
+# 系統、編輯器產生的檔案
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+# 套件與暫存
+node_modules/
+__pycache__/
+*.pyc
+*.log
+# 私人設定（本專案沒有，但以防萬一）
+.env
+.env.*

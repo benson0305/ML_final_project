@@ -1,0 +1,97 @@
+{
+ "music": {
+  "home": {
+   "file": "audio/bgm-home.mp3",
+   "loopStart": 0.5,
+   "loopEnd": 38.9,
+   "bpm": 100
+  },
+  "tutorial": {
+   "file": "audio/bgm-tutorial.mp3",
+   "loopStart": 0.5,
+   "loopEnd": 34.785714285714285,
+   "bpm": 112
+  },
+  "factory": {
+   "file": "audio/bgm-factory.mp3",
+   "loopStart": 0.5,
+   "loopEnd": 60.5,
+   "bpm": 128
+  },
+  "datacenter": {
+   "file": "audio/bgm-datacenter.mp3",
+   "loopStart": 0.5,
+   "loopEnd": 58.68181405895692,
+   "bpm": 132
+  },
+  "fab": {
+   "file": "audio/bgm-fab.mp3",
+   "loopStart": 0.5,
+   "loopEnd": 62.43548752834467,
+   "bpm": 124
+  },
+  "port": {
+   "file": "audio/bgm-port.mp3",
+   "loopStart": 0.5,
+   "loopEnd": 55.357142857142854,
+   "bpm": 140
+  },
+  "boss": {
+   "file": "audio/bgm-boss.mp3",
+   "loopStart": 0.5,
+   "loopEnd": 56.970589569161,
+   "bpm": 136
+  },
+  "gacha": {
+   "file": "audio/bgm-gacha.mp3",
+   "loopStart": 0.5,
+   "loopEnd": 40.5,
+   "bpm": 96
+  },
+  "backrooms": {
+   "file": "audio/bgm-backrooms.mp3",
+   "loopStart": 0.5,
+   "loopEnd": 32.5,
+   "bpm": 60
+  },
+  "win": {
+   "file": "audio/bgm-win.mp3"
+  },
+  "lose": {
+   "file": "audio/bgm-lose.mp3"
+  },
+  "rain": {
+   "file": "audio/amb-rain.mp3",
+   "loopStart": 0.5,
+   "loopEnd": 6.5
+  }
+ },
+ "sfx": {
+  "jump": "audio/sfx-jump.mp3",
+  "land": "audio/sfx-land.mp3",
+  "lane": "audio/sfx-lane.mp3",
+  "gear": "audio/sfx-gear.mp3",
+  "letter": "audio/sfx-letter.mp3",
+  "sync_start": "audio/sfx-sync_start.mp3",
+  "sync_ok": "audio/sfx-sync_ok.mp3",
+  "sync_miss": "audio/sfx-sync_miss.mp3",
+  "sync_done": "audio/sfx-sync_done.mp3",
+  "sync_fail": "audio/sfx-sync_fail.mp3",
+  "armor_on": "audio/sfx-armor_on.mp3",
+  "armor_off": "audio/sfx-armor_off.mp3",
+  "smash": "audio/sfx-smash.mp3",
+  "hurt": "audio/sfx-hurt.mp3",
+  "boom": "audio/sfx-boom.mp3",
+  "whoosh": "audio/sfx-whoosh.mp3",
+  "click": "audio/sfx-click.mp3",
+  "select": "audio/sfx-select.mp3",
+  "back": "audio/sfx-back.mp3",
+  "heart": "audio/sfx-heart.mp3",
+  "caught": "audio/sfx-caught.mp3",
+  "thunder": "audio/sfx-thunder.mp3",
+  "alarm": "audio/sfx-alarm.mp3",
+  "crash": "audio/sfx-crash.mp3",
+  "laser": "audio/sfx-laser.mp3",
+  "lift": "audio/sfx-lift.mp3"
+ }
+}
