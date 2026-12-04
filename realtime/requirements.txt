@@ -1,0 +1,4 @@
+# Communication only (scripted / stdin / replay sources)
+websockets==17.4
+# Webcam source additionally needs member A's requirements.txt
+# (mediapipe, opencv, numpy) and member B's model dependencies (scikit-learn, joblib).

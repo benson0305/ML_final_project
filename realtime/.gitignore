@@ -1,0 +1,3 @@
+__pycache__/
+# Latency logs; copy runs worth keeping into docs/ before committing
+runs/
