@@ -42,6 +42,8 @@ class Prediction:
     t_capture: float = field(default_factory=now_ms)
     t_features: float | None = None
     t_inference: float | None = None
+    # Progress in [0, 1) while collecting the player's NEUTRAL baseline, else None.
+    calibration: float | None = None
 
     def __post_init__(self):
         if self.label is not None and self.label not in LABELS:
@@ -71,6 +73,7 @@ def prediction_message(seq: int, prediction: Prediction, t_sent: float) -> str:
         "label": prediction.label,
         "confidence": _finite_or_none(prediction.confidence),
         "probs": probs,
+        "calibration": _finite_or_none(prediction.calibration),
         "t": {
             "capture": prediction.t_capture,
             "features": prediction.t_features,
@@ -116,7 +119,7 @@ def parse_client_message(text: str | bytes) -> dict:
         action = msg.get("action")
         if action not in (None, "left", "right", "jump"):
             raise ProtocolError("'action' must be left, right, jump or null")
-    elif kind == "hello":
+    elif kind in ("hello", "calibrate"):
         pass
     else:
         raise ProtocolError(f"unknown message type {kind!r}")

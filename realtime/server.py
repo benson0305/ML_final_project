@@ -5,7 +5,8 @@ Run from the repository root, for example:
     python -m realtime.server --source scripted
     python -m realtime.server --source stdin
     python -m realtime.server --source replay --csv datasets/features.csv
-    python -m realtime.server --source webcam --model models/mouth_model.pkl
+    python -m realtime.server --source replay --csv datasets/features.csv --model final_rf_model.joblib
+    python -m realtime.server --source webcam --model final_rf_model.joblib
 
 Then open the game with ?ws, e.g. http://localhost:5173/?ws
 """
@@ -14,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import hashlib
 import json
 import platform
 import re
@@ -58,9 +60,10 @@ class JsonlLog:
 class Hub:
     """Track connected game clients, broadcast predictions, record acks."""
 
-    def __init__(self, source_name: str, log: JsonlLog):
+    def __init__(self, source_name: str, log: JsonlLog, on_calibrate=None):
         self.source_name = source_name
         self.log = log
+        self.on_calibrate = on_calibrate
         self.clients: set = set()
         self.seq = 0
         self.acks = 0
@@ -72,7 +75,8 @@ class Hub:
         broadcast(self.clients, prediction_message(seq, prediction, t_sent))
         self.log.write({
             "ev": "prediction", "seq": seq, "label": prediction.label,
-            "confidence": prediction.confidence, "clients": len(self.clients),
+            "confidence": prediction.confidence, "calibration": prediction.calibration,
+            "clients": len(self.clients),
             "t": {"capture": prediction.t_capture, "features": prediction.t_features,
                   "inference": prediction.t_inference, "sent": t_sent},
         })
@@ -96,6 +100,10 @@ class Hub:
                 elif msg["type"] == "ack":
                     self.acks += 1
                     self.log.write({"ev": "ack", "server_recv": t_recv, **msg})
+                elif msg["type"] == "calibrate":
+                    self.log.write({"ev": "calibrate", "t": t_recv})
+                    if self.on_calibrate is not None:
+                        self.on_calibrate()
                 else:
                     self.log.write({"ev": "client_hello", "t": t_recv, **msg})
         except websockets.ConnectionClosed:
@@ -111,7 +119,7 @@ async def run(source, host: str = "127.0.0.1", port: int = DEFAULT_PORT, log_pat
     """Serve until the source ends, ``duration`` passes, or the task is cancelled."""
     loop = asyncio.get_running_loop()
     log = JsonlLog(log_path)
-    hub = Hub(source.name, log)
+    hub = Hub(source.name, log, getattr(source, "request_calibration", None))
     stop = threading.Event()
     source_done = loop.create_future()
 
@@ -159,22 +167,31 @@ async def run(source, host: str = "127.0.0.1", port: int = DEFAULT_PORT, log_pat
     return hub
 
 
+def load_model(path: str):
+    from .predictor import Classifier
+
+    model = Classifier.load(path)
+    digest = hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    info = {"path": str(path), "sha256": digest, "labels": model.labels,
+            "features": list(model.feature_names), "needs_baseline": model.needs_baseline}
+    return model, info
+
+
 def build_source(args):
     from . import sources
 
-    predictor = None
-    if args.model:
-        from .predictor import SklearnPredictor
-        predictor = SklearnPredictor.load(args.model)
+    predictor, info = (load_model(args.model) if args.model else (None, None))
     if args.source == "scripted":
-        return sources.ScriptedSource(args.pattern, args.fps)
-    if args.source == "stdin":
-        return sources.StdinSource(args.fps, args.hold)
-    if args.source == "replay":
-        return sources.ReplaySource(args.csv, args.fps, predictor)
-    if predictor is None:
+        source = sources.ScriptedSource(args.pattern, args.fps)
+    elif args.source == "stdin":
+        source = sources.StdinSource(args.fps, args.hold)
+    elif args.source == "replay":
+        source = sources.ReplaySource(args.csv, args.fps, predictor, calib_frames=args.calib_frames)
+    elif predictor is None:
         raise SystemExit("--source webcam needs --model (member B's trained model file).")
-    return sources.WebcamSource(predictor, args.camera, args.landmarker)
+    else:
+        source = sources.WebcamSource(predictor, args.camera, args.landmarker, args.calib_seconds)
+    return source, info
 
 
 def main(argv=None) -> int:
@@ -188,7 +205,11 @@ def main(argv=None) -> int:
     parser.add_argument("--pattern", default=DEFAULT_PATTERN, help="scripted labels, e.g. NEUTRAL*30,OPEN*8,NONE*5")
     parser.add_argument("--hold", type=int, default=8, help="stdin: frames each command is held")
     parser.add_argument("--csv", default="datasets/features.csv", help="replay: features CSV")
-    parser.add_argument("--model", help="member B's model (.pkl/.joblib with predict_proba)")
+    parser.add_argument("--model", help="member B's model bundle, e.g. final_rf_model.joblib")
+    parser.add_argument("--calib-seconds", type=float, default=3.0,
+                        help="webcam: seconds of relaxed NEUTRAL face used as the player's baseline")
+    parser.add_argument("--calib-frames", type=int, default=15,
+                        help="replay: first N NEUTRAL rows per subject used as the baseline")
     parser.add_argument("--camera", type=int, default=0)
     parser.add_argument("--landmarker", default="models/face_landmarker.task")
     parser.add_argument("--log-dir", default=str(Path(__file__).resolve().parent / "runs"),
@@ -199,13 +220,13 @@ def main(argv=None) -> int:
                         help="extra browser origin allowed to connect, e.g. http://192.168.0.5:5173")
     args = parser.parse_args(argv)
 
-    source = build_source(args)
+    source, model_info = build_source(args)
     log_path = None
     if args.log_dir:
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
         log_path = Path(args.log_dir) / f"{stamp}_{source.name}.jsonl"
         print(f"Logging to {log_path}", file=sys.stderr)
-    meta = {"args": vars(args)}
+    meta = {"args": vars(args), "model": model_info}
     try:
         asyncio.run(run(source, args.host, args.port, log_path, args.duration,
                         LOCAL_ORIGINS + tuple(args.allow_origin), meta))

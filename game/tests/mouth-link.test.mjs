@@ -115,3 +115,16 @@ test('a throwing game does not break the link', () => {
     assert.equal(ack.accepted, false);
   } finally { console.warn = warn; link.close(); }
 });
+
+test('calibration progress is tracked and calibrate() asks the server', () => {
+  const {link, actions} = makeLink();
+  link.connect(); const ws = FakeSocket.last; ws.open();
+  for (let seq = 0; seq < 3; seq++) ws.deliver({type: 'prediction', seq, label: null, calibration: seq / 3, t: {}});
+  assert.equal(link.stats.calibration, 2 / 3);
+  assert.deepEqual(actions, []);
+  ws.deliver({type: 'prediction', seq: 3, label: 'NEUTRAL', calibration: null, t: {}});
+  assert.equal(link.stats.calibration, null);
+  link.calibrate();
+  assert.equal(ws.sent.at(-1).type, 'calibrate');
+  link.close();
+});

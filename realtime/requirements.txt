@@ -1,4 +1,5 @@
-# Communication only (scripted / stdin / replay sources)
 websockets==17.4
-# Webcam source additionally needs member A's requirements.txt
-# (mediapipe, opencv, numpy) and member B's model dependencies (scikit-learn, joblib).
+# Member B's final_rf_model.joblib was saved with scikit-learn 1.9.1; keep the same version.
+scikit-learn==1.9.1
+joblib==1.6.0
+# The webcam source also needs member A's requirements.txt (mediapipe, opencv, numpy).

@@ -11,6 +11,10 @@
 // Noise filtering is member C's part: replace it with window.mouthLink.setFilter(filter),
 // where filter.push(prediction) returns {action, firstSeq} or null.
 //
+// Member B's model needs each player's relaxed (NEUTRAL) face as a baseline. The server
+// collects it for ~3 s when the camera starts; predictions then carry `calibration`
+// progress and no label. window.mouthLink.calibrate() asks for it again (new player).
+//
 // Every prediction is acknowledged back to the server with browser timestamps
 // (received, action applied, first animation frame after it), which the latency
 // analysis joins with the server timestamps.
@@ -67,11 +71,14 @@ export class MouthLink {
     this.pending = [];
     this.flushScheduled = false;
     this.closedByUser = false;
-    this.stats = {received: 0, fired: 0, fps: 0, lastLabel: null, lastConfidence: null, transitMs: null, source: null};
+    this.stats = {received: 0, fired: 0, fps: 0, lastLabel: null, lastConfidence: null, transitMs: null, source: null, calibration: null};
     this._lastRecv = null;
   }
 
   setFilter(filter) { this.filter = filter; }
+
+  // Ask the server to record a new NEUTRAL baseline (e.g. when another player sits down).
+  calibrate() { this._send({type: 'calibrate'}); }
 
   connect() {
     this.closedByUser = false;
@@ -129,7 +136,7 @@ export class MouthLink {
     s.received++;
     if (this._lastRecv != null) { const dt = recv - this._lastRecv; if (dt > 0) s.fps = s.fps ? s.fps * .9 + (1000 / dt) * .1 : 1000 / dt; }
     this._lastRecv = recv;
-    s.lastLabel = msg.label; s.lastConfidence = msg.confidence;
+    s.lastLabel = msg.label; s.lastConfidence = msg.confidence; s.calibration = msg.calibration ?? null;
     const offset = this.clock.offset;
     if (offset != null && msg.t?.sent != null) s.transitMs = recv + offset - msg.t.sent;
 
@@ -175,7 +182,9 @@ function createHud() {
     const label = {open: '已連線', connecting: '連線中', retrying: '未連線，重試中', closed: '已關閉'}[link.status] ?? link.status;
     const s = link.stats;
     let text = `嘴型連線 <span style="color:${dot}">●</span> ${label}`;
-    if (link.status === 'open') {
+    if (link.status === 'open' && s.calibration != null) {
+      text += ` · 校正中：請放鬆、保持自然表情 ${(s.calibration * 100).toFixed(0)}%`;
+    } else if (link.status === 'open') {
       text += ` · ${s.fps ? s.fps.toFixed(0) : '–'} fps`;
       if (s.transitMs != null) text += ` · 傳輸 ${s.transitMs.toFixed(1)} ms`;
       text += ` · ${s.lastLabel ?? '沒有臉'}`;

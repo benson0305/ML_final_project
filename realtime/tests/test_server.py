@@ -88,6 +88,25 @@ class ServerTest(unittest.IsolatedAsyncioTestCase):
         finally:
             await self.stop(task)
 
+    async def test_calibrate_request_reaches_source(self):
+        class Source(ScriptedSource):
+            calls = 0
+
+            def request_calibration(self):
+                Source.calls += 1
+
+        task, url = await self.start(Source("NEUTRAL", fps=50))
+        try:
+            async with connect(url) as ws:
+                await self.recv_type(ws, "hello")
+                await ws.send('{"type":"calibrate"}')
+                await ws.send(json.dumps({"type": "ping", "t0": now_ms()}))
+                await self.recv_type(ws, "pong")
+        finally:
+            await self.stop(task)
+        self.assertEqual(Source.calls, 1)
+        self.assertIn("calibrate", [r["ev"] for r in self.log()])
+
     async def test_source_error_propagates(self):
         class Broken:
             name = "broken"
