@@ -40,10 +40,20 @@ node server.mjs
 |---|---|---|
 | `scripted`（預設） | 依 `--pattern` 固定播放，例如 `NEUTRAL*30,OPEN*8,NONE*5`（`NONE` = 沒偵測到臉）。可重現，適合測延遲 | 只要 `websockets` |
 | `stdin` | 在終端機輸入 `j`（跳）、`l`（左）、`r`（右）、`n`（沒臉）再按 Enter | 只要 `websockets` |
-| `replay` | 依序播放 `--csv`（A 的 `datasets/features.csv`）。加 `--model` 時改用模型預測，不用 Webcam 也能看到模型的誤判 | `--model` 時需要 scikit-learn |
-| `webcam` | 實際流程：攝影機 → A 的特徵萃取 → B 的模型 | A 的 `mouth_warrior` 套件與 requirements、`models/face_landmarker.task`、`--model` |
+| `replay` | 依序播放 `--csv`（A 的 `datasets/features.csv`）。加 `--model` 時改用 B 的模型預測，不用 Webcam 也能看到模型的誤判 | `--model` 時需要 scikit-learn |
+| `webcam` | 實際流程：攝影機 → A 的特徵萃取 → 校正 → B 的模型 | A 的 `mouth_warrior` 套件與 requirements、`models/face_landmarker.task`、`--model` |
 
-其他參數：`--fps`、`--duration 秒數`、`--tag 備註`（會寫進紀錄檔）、`--log-dir`；完整說明請執行 `python -m realtime.server --help`。
+例如用 B 的模型重播 A 的資料（不需要攝影機）：
+
+```powershell
+.\.venv\Scripts\python.exe -m realtime.server --source replay --csv datasets\features.csv --model final_rf_model.joblib
+```
+
+其他參數：`--fps`、`--duration 秒數`、`--tag 備註`（會寫進紀錄檔）、`--log-dir`、`--calib-seconds`（webcam 校正秒數，預設 3）、`--calib-frames`（replay 每人用前幾幀 NEUTRAL 當基準，預設 15）；完整說明請執行 `python -m realtime.server --help`。
+
+### 校正（B 的模型需要）
+
+B 的模型輸入是「目前特徵 − 這位玩家放鬆時的平均特徵」。所以 `webcam` 一開始會先收集約 3 秒有偵測到臉的影格當基準，這段時間請玩家放鬆、保持自然表情。校正期間的 `prediction` 沒有 `label`，只有 `calibration` 進度；遊戲左下角會顯示「校正中」。換人玩時呼叫 `window.mouthLink.calibrate()` 重新校正。`replay` 則用每位受試者前 15 幀 NEUTRAL（資料以約 5 fps 錄製，約 3 秒）當基準。
 
 ## 訊息格式（v1）
 
@@ -54,19 +64,21 @@ node server.mjs
 ```jsonc
 {"type": "hello", "v": 1, "source": "webcam", "labels": ["NEUTRAL", "OPEN", "LEFT", "RIGHT"], "t": 1764858000000.0}
 {"type": "prediction", "v": 1, "seq": 42, "label": "OPEN", "confidence": 0.93,
- "probs": {"NEUTRAL": 0.02, "OPEN": 0.93, "LEFT": 0.03, "RIGHT": 0.02},
+ "probs": {"NEUTRAL": 0.02, "OPEN": 0.93, "LEFT": 0.03, "RIGHT": 0.02}, "calibration": null,
  "t": {"capture": 1764858000000.0, "features": 1764858000012.3, "inference": 1764858000013.1, "sent": 1764858000013.4}}
 {"type": "pong", "t0": 1764858000100.0, "ts": 1764858000100.4}
 ```
 
 - 每一幀都會送一則 `prediction`，**不在 Python 端過濾**；防雜訊由遊戲端（C）負責。
 - `label: null` 表示這一幀沒有有效預測（例如沒偵測到臉），**不等於 NEUTRAL**（依 A 的 HANDOFF 約定）。
+- `calibration`：校正中為 0～1 的進度（此時 `label` 是 `null`），校正完成後是 `null`。
 - `features`、`inference`、`probs` 依來源可能是 `null`。
 
 **遊戲 → 伺服器**
 
 ```jsonc
 {"type": "ping", "t0": 1764858000100.0}
+{"type": "calibrate"}
 {"type": "ack", "seq": 42, "label": "OPEN", "recv": 1764858000014.0, "applied": 1764858000014.1, "frame": 1764858000029.8,
  "action": "jump", "accepted": true, "first_seq": 40, "offset": -0.02, "rtt": 0.3, "min_frames": 3}
 ```
@@ -92,7 +104,11 @@ window.mouthLink.setFilter({
 
 ## 給組員 B：模型檔
 
-`--model` 讀取 joblib 或 pickle 存的 scikit-learn 模型，需要有 `predict_proba` 與 `classes_`，類別是 `NEUTRAL`、`OPEN`、`LEFT`、`RIGHT` 字串。請把 StandardScaler 等前處理和分類器一起存成一個 `Pipeline`，輸入欄位順序同 A 的 `FEATURE_NAMES`。如果用 `.h5`（Keras）請跟 D 說，需要另外寫載入方式。
+`--model` 直接讀 B 的 `final_rf_model.joblib`（dict：`model`、`raw_feature_order`、`classes`），依 `raw_feature_order` 排列特徵、減去校正得到的基準，再用 `classes` 把 0～3 轉回標籤。也接受一般的 scikit-learn 模型（`classes_` 是標籤字串，不做基準校正）。
+
+模型檔用白名單載入：只允許 scikit-learn 的類別與 numpy／joblib 必要的型別，其他物件（例如會執行指令的 pickle）會被拒絕。換模型時請維持 scikit-learn 版本一致（目前 1.9.1）。
+
+已驗證：用 A 的 2,289 筆資料、以 B 筆記本的方式（每人全部 NEUTRAL 平均當基準）計算，`realtime.predictor` 和直接呼叫 `model.predict` 的結果 2,289 筆完全相同。
 
 ## 延遲紀錄
 
