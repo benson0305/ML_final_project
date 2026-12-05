@@ -8,7 +8,8 @@
 
 * **`final_rf_model.joblib`**：最終選定的 Random Forest 模型打包檔，內含模型本體、特徵輸入順序、輸出類別順序與前處理規格。
 * **`Final_Project_Report.pdf`**：完整實驗報告（包含 EDA、雙軌交叉驗證、模型比較與超參數調整）。
-* **`notebook/`**：完整訓練與評估程式碼。
+* **`EDA_and_train.ipynb`**：完整訓練與評估程式碼。
+* **`inference_example.py`**：Python 呼叫範例。
 
 ---
 
