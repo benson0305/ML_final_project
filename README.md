@@ -1,13 +1,86 @@
 # 嘴巴勇士 Mouth Warrior
 
-使用 Webcam 辨識嘴型，控制 2D 跑酷遊戲。本分支處理組員 A 的環境、資料收集、共用特徵萃取與特徵資料集。給組員 B、C、D 的資料欄位和整合方式請見 [HANDOFF.md](HANDOFF.md)。
+使用 Webcam 辨識嘴型，控制瀏覽器跑酷遊戲。`main` 已整合資料與特徵萃取、Random Forest 分類模型、WebSocket 通訊及 JavaScript／Three.js 遊戲；2026-12-06 已由使用者確認 Windows 真人模式可控制遊戲。
+
+## 快速開始：玩遊戲
+
+需要 Windows、64 位元 Python 3.14、Node.js，以及 Chrome 或 Edge。以下指令在 Repository 根目錄執行，不是外層的 `final project` 資料夾。已安裝且測試成功的電腦可直接跳到「每次啟動」。
+
+### 首次設定
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt -r realtime\requirements.txt
+New-Item -ItemType Directory -Force models
+Invoke-WebRequest -Uri 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task' -OutFile 'models/face_landmarker.task'
+```
+
+`final_rf_model.joblib` 是已隨 Repository 提供的嘴型分類模型；`models/face_landmarker.task` 則是另外下載的臉部關鍵點模型，兩者用途不同。不要同時開啟其他使用攝影機的預覽程式。
+
+### 每次啟動：保留兩個終端機運作
+
+終端機 1（Repository 根目錄）：
+
+```powershell
+.\.venv\Scripts\python.exe -m realtime.server --source webcam --model final_rf_model.joblib
+```
+
+攝影機啟動後立即保持自然嘴型約 3 秒，等待個人基準線校正完成。伺服器顯示 `ws://127.0.0.1:8765` 後持續執行是正常現象，不是卡住。
+
+終端機 2（從 Repository 根目錄開始）：
+
+```powershell
+cd game
+node server.mjs
+```
+
+開啟 **http://localhost:5173/?ws**，確認左下角顯示「嘴型連線 ● 已連線」，再選擇遊戲模式開始。網址必須保留 `?ws`；沒有此參數時只啟用一般遊戲，不會連上嘴型辨識端。
+
+| 嘴型 | 動作 |
+| --- | --- |
+| NEUTRAL：自然嘴型 | 不觸發動作 |
+| OPEN：張嘴 | 跳躍 |
+| LEFT：嘴部偏向鏡像畫面左方 | 向左換道 |
+| RIGHT：嘴部偏向鏡像畫面右方 | 向右換道 |
+
+目前預設連續 3 幀同一嘴型才觸發一次；持續維持同一嘴型不會不斷觸發。重複同一動作時先回到自然嘴型。沒有臉時不產生有效預測。
+
+換人玩時需要重新校正。目前可停止並重啟 Python 伺服器，再保持自然嘴型約 3 秒；只重新整理遊戲頁面不會重新校正。遊戲內校正按鈕尚待加入。結束遊玩時，在兩個終端機各按 `Ctrl+C`。
+
+### 排查問題與無攝影機測試
+
+- 沒有左下角狀態：檢查網址是否含 `?ws`。
+- 顯示未連線：確認 Python 伺服器仍在執行，沒有錯誤訊息。
+- 攝影機無法開啟：關閉其他攝影機程式、檢查 Windows 權限，或在 Python 指令最後加 `--camera 1`。
+- 預測不準：先確認光線、嘴型方向及自然嘴型校正；換人或位置大幅改變時重新校正。
+- 只測試通訊：把 Python 指令改成 `.\.venv\Scripts\python.exe -m realtime.server --source scripted`；這是自動播放模擬標籤，不會讀攝影機。
+- 不用攝影機測模型：執行 `.\.venv\Scripts\python.exe -m realtime.server --source replay --csv datasets\features.csv --model final_rf_model.joblib`。這是重播既有資料，不是新的泛化評估。
+
+詳細玩法見 [遊戲指南](game/README.md)，通訊與延遲紀錄見 [即時通訊說明](realtime/README.md)，資料與特徵定義見 [交接文件](HANDOFF.md)。
+
+## 整合狀態與剩餘工作
+
+目前已完成核心真人操作鏈路；合併前重跑 A 的 6 項、Python 即時模組 35 項、遊戲連線模組 10 項測試，全部通過。這不代表完整遊戲、所有使用者或各種環境都已驗證。
+
+| 待辦 | 建議負責人 | 完成方式 |
+| --- | --- | --- |
+| 校正操作入口 | C 與 D | 開始／換人時可重新校正，顯示進度並避免校正中觸發動作 |
+| 防雜訊參數定案 | C 與 D | 實測連續幀數對誤觸發及延遲的影響；現有方案若足夠，可保留並記錄理由 |
+| 延遲報告與圖表 | D | 分析 realtime/runs 紀錄；區分傳輸、推論、過濾及畫面等待，另說明攝影機延遲限制 |
+| 訓練重現 | B | 修正 Notebook 的個人資料路徑，從專案 datasets/features.csv 可重新執行，補齊訓練相依套件 |
+| 評估設定說明 | B 與 D | 區分使用全部測試 NEUTRAL 與獨立短時間校正的結果；校正片段與測試計分資料應分開 |
+| 最終 Demo 與交付 | 全組 | 多位玩家實測、無臉／斷線／換人測試、簡報與報告、確認 Three.js 實作符合課程要求 |
+
+左下角的「傳輸 ms」不是從做出嘴型到畫面動作的完整延遲。原始 5 張無臉影格已依使用者決定排除，保留紀錄，不是目前必須補錄的項目。
+
+## 開發與資料流程
 
 ```text
 Webcam -> 影像與 metadata -> 共用特徵萃取 -> 特徵 CSV -> 組員 B 模型
 Webcam -> 共用特徵萃取 -> 組員 B 模型 -> 組員 D 通訊 -> 組員 C 遊戲與後處理
 ```
 
-本分支提供上圖中的收集和特徵萃取；模型、通訊與遊戲尚須由各組員整合。
+下方保留資料收集、特徵定義與模型實驗的開發說明；只想玩遊戲請使用上方快速開始。
 
 ## Phase 1：環境與攝影機測試（Windows PowerShell）
 
@@ -72,7 +145,7 @@ with MouthFeatureExtractor("models/face_landmarker.task") as extractor:
 | `mouth_offset_screen_x` | 嘴角中點相對鼻尖的水平位移，除以眼距；負值是鏡像畫面左方，正值是右方 |
 | `mouth_corner_height_asymmetry` | 鏡像畫面左嘴角高度座標減右嘴角高度座標，再除以嘴寬；向下為正 |
 
-這些是幾何正規化後的無單位特徵；未使用資料集統計量。日後若再做標準化（例如 StandardScaler），只能用訓練集擬合，並與模型一起保存供推論使用。五個值是否足以分類仍需組員 B 評估，不代表模型已完成。
+這些是幾何正規化後的無單位特徵；萃取器本身未使用資料集統計量。目前 B 的分類模型會再扣除玩家的 NEUTRAL 基準線，由即時模組負責校正。若另用 StandardScaler 等訓練轉換，只能用訓練集擬合，並與模型一起保存供推論使用。
 
 執行測試：`.\.venv\Scripts\python.exe -m unittest discover -s tests -v`。
 
@@ -96,7 +169,7 @@ with MouthFeatureExtractor("models/face_landmarker.task") as extractor:
 
 ## 交付與整合
 
-請閱讀 [HANDOFF.md](HANDOFF.md) 取得本次資料狀況、特徵順序、分組評估和即時推論介面。該文件不代表資料已分享給組員或已完成模型、通訊與遊戲整合。
+請閱讀 [HANDOFF.md](HANDOFF.md) 取得 A 階段的資料與特徵介面；目前完整即時流程以 [realtime/README.md](realtime/README.md) 為準，main 已完成核心整合。
 
 原始影像與本機輸出放在 `data/`，不提交 Git；使用 `--output` 改位置時需自行確保不被 Git 追蹤。除經使用者明確同意的 `datasets/features.csv` 外，不要提交其他資料。完整進度請見 [PROGRESS.md](PROGRESS.md)。
 
@@ -131,7 +204,9 @@ with MouthFeatureExtractor("models/face_landmarker.task") as extractor:
 
 ### 3. 模型選擇與實驗結果
 
-為貼近真實遊戲場景，我們設計了雙軌防資料外洩交叉驗證：
+以下保留 B 原始實驗結果。注意：Notebook 的個人基準使用測試資料自身的全部 NEUTRAL，不能視為獨立校正後的無洩漏部署評估。D 的短時間校正比較見 [校正評估結果](analysis/results/calibration_eval.json)；不同校正設定的數字不應混用，模型推論時間也不是完整遊戲延遲。
+
+實驗採用兩種分組交叉驗證：
 * **軌道 A（新玩家測試，4-Fold LOSO）**：每次留出 1 位完全未見過的受試者作為測試集，評估模型對新玩家的泛化能力。
 * **軌道 B（舊玩家測試，3-Fold StratifiedGroupKFold）**：以錄製場次（`session_id`）為單位切分，評估同一位玩家在不同次遊玩時的穩定度。
 
@@ -164,7 +239,7 @@ with MouthFeatureExtractor("models/face_landmarker.task") as extractor:
 
 #### 環境需求
 ```bash
-pip install joblib numpy scikit-learn
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt -r realtime\requirements.txt
 ```
 
 ### 5. 備註

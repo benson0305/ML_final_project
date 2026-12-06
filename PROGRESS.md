@@ -1,5 +1,12 @@
 # 開發進度
 
+## 2026-12-06 整合更新
+
+- main 已以 merge commit `97b05d4` 合入 A、B、C、D 的整合內容；使用者確認真人模式可以控制遊戲。
+- 合併前重跑 51 項自動測試全部通過（A 6、realtime 35、遊戲連線 10）。
+- README 已補上首次設定、兩終端機啟動、?ws、校正與排錯，以及各組後續工作；本次文件修改尚未提交或推送。
+- 待完成：遊戲內校正入口、防雜訊實測定案、延遲圖表報告、Notebook 重現路徑與評估設定澄清、多人 Demo 驗證。下方 Phase 紀錄保留當時開發狀態。
+
 ## Phase 1：環境、Webcam 與 Face Landmarker
 
 - 已確認 Repository 位於 `ML_final_project`，分支為 `feature/data-collection`，原本只有初始 README。
